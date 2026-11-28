@@ -1,0 +1,16 @@
+{
+  "name": "eventpro-rebuild",
+  "private": true,
+  "version": "1.0.0",
+  "description": "EventPro — event discovery, ticket booking and admin management (MERN). A 2026 rebuild.",
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "dev": "concurrently -n api,web -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm test -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
