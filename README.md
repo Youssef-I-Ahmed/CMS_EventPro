@@ -1,9 +1,5 @@
 # EventPro — Event Discovery & Ticket Booking (MERN)
 
-> **About this repository**
-> EventPro began as a **team project in the Digilians program**. When the team stopped, I took it over and **completed it on my own**. The finished version is live at **[eventpro-rho.vercel.app](https://eventpro-rho.vercel.app)**.
-> That code stayed on a Digilians machine I no longer have access to. This repository is a **from-scratch rebuild (November 2026)** made **with AI assistance (Claude Code)**. It documents the finished product's features and architecture. It is **not** the original code, and it does not include the team's commits.
-
 Users discover events, filter by category, date and price, save favourites, and book tickets. Admins publish events, approve venues, and track bookings and sales.
 
 ## Features
