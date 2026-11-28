@@ -141,7 +141,7 @@ export function apiRouter() {
       res.status(201).json({ booking });
     } catch (err) {
       // The unique index rejected a duplicate booking that raced past the check: give the seat back.
-      await Event.updateOne({ _id: event._id, "tickets._id": ticket._id }, { $inc: { "tickets.$.sold": -1 } });
+      await Event.updateOne({ _id: event._id, tickets: { $elemMatch: { _id: ticket._id, sold: { $gt: 0 } } } }, { $inc: { "tickets.$.sold": -1 } });
       if (err?.code === 11000) throw new HttpError(409, "You already have a ticket for this event");
       throw err;
     }
@@ -155,11 +155,17 @@ export function apiRouter() {
   }));
 
   r.post("/bookings/:id/cancel", requireAuth, handle(async (req, res) => {
-    const booking = await Booking.findOne({ _id: objectId(req.params.id, "Booking"), user: req.user._id, status: "confirmed" });
+    // Atomic transition: only the request that flips confirmed → cancelled releases the seat.
+    const booking = await Booking.findOneAndUpdate(
+      { _id: objectId(req.params.id, "Booking"), user: req.user._id, status: "confirmed" },
+      { status: "cancelled" },
+      { new: true },
+    );
     if (!booking) throw new HttpError(404, "Booking not found");
-    booking.status = "cancelled";
-    await booking.save();
-    await Event.updateOne({ _id: booking.event, "tickets._id": booking.ticketId }, { $inc: { "tickets.$.sold": -1 } });
+    await Event.updateOne(
+      { _id: booking.event, tickets: { $elemMatch: { _id: booking.ticketId, sold: { $gt: 0 } } } },
+      { $inc: { "tickets.$.sold": -1 } },
+    );
     res.json({ booking });
   }));
 
@@ -167,12 +173,14 @@ export function apiRouter() {
   r.post("/favourites/:eventId", requireAuth, handle(async (req, res) => {
     const id = objectId(req.params.eventId, "Event");
     const has = req.user.favourites.some((f) => String(f) === id);
+    // Only visible events can be favourited (removing an old favourite is always allowed).
+    if (!has && !(await Event.exists({ _id: id, status: "published" }))) throw new HttpError(404, "Event not found");
     await User.updateOne({ _id: req.user._id }, has ? { $pull: { favourites: id } } : { $addToSet: { favourites: id } });
     res.json({ favourite: !has });
   }));
 
   r.get("/favourites", requireAuth, handle(async (req, res) => {
-    const events = await Event.find({ _id: { $in: req.user.favourites } }).populate("category venue");
+    const events = await Event.find({ _id: { $in: req.user.favourites }, status: { $ne: "draft" } }).populate("category venue");
     res.json({ events });
   }));
 

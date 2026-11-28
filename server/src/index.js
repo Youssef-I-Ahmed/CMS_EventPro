@@ -7,7 +7,9 @@ import { connect } from "./db.js";
 import { seed } from "./seed.js";
 
 const { inMemory } = await connect();
-await seed();
+// Demo users have a published password, so they are only seeded into throwaway
+// in-memory databases unless SEED_DEMO=true is set explicitly.
+if (inMemory || process.env.SEED_DEMO === "true") await seed();
 console.log(inMemory ? "Using an in-memory MongoDB (set MONGODB_URI to persist data)." : "Connected to MongoDB.");
 
 const app = createApp();

@@ -36,7 +36,7 @@ export function AuthPage({ mode }) {
         <Logo />
         <h1 className="mt-6 text-2xl font-extrabold">{isLogin ? "Welcome back" : "Create your account"}</h1>
         <p className="mt-1 text-sm text-slate-500">{isLogin ? "Sign in to book tickets and save favourites." : "It takes less than a minute."}</p>
-        {isLogin && (
+        {isLogin && import.meta.env.DEV && (
           <div className="mt-5 rounded-lg border border-dashed border-brand-200 bg-brand-50 p-3 text-xs">
             <p className="font-semibold text-brand-700">Demo accounts (password demo1234)</p>
             <div className="mt-2 flex gap-2">

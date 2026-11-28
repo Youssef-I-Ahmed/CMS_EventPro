@@ -53,7 +53,9 @@ describe("booking rules", () => {
     const after = await Event.findOne({ slug: "cybersecurity-world-summit" });
     expect(after.tickets[0].sold).toBe(ticket.sold + 1);
 
-    await request(app).post(`/api/bookings/${first.body.booking._id}/cancel`).set(auth(token)).expect(200);
+    // Double-cancel in parallel must release the seat exactly once.
+    const cancels = await Promise.all([1, 2].map(() => request(app).post(`/api/bookings/${first.body.booking._id}/cancel`).set(auth(token))));
+    expect(cancels.map((c) => c.status).sort()).toEqual([200, 404]);
     const restored = await Event.findOne({ slug: "cybersecurity-world-summit" });
     expect(restored.tickets[0].sold).toBe(ticket.sold);
   });

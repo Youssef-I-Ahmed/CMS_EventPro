@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { ZodError } from "zod";
@@ -10,16 +11,19 @@ export class HttpError extends Error {
   }
 }
 
+/**
+ * Never fall back to a fixed string: production requires a strong secret, and
+ * local runs without one get a random per-process secret (sessions reset on restart).
+ */
 function resolveSecret() {
   const s = process.env.JWT_SECRET;
-  if (process.env.NODE_ENV === "production" && (!s || s.length < 32)) {
-    throw new Error("JWT_SECRET must be set (32+ chars) in production");
-  }
-  return s ?? "local-dev-only-secret";
+  if (s && s.length >= 32) return s;
+  if (process.env.NODE_ENV === "production") throw new Error("JWT_SECRET must be set (32+ chars) in production");
+  return crypto.randomBytes(48).toString("hex");
 }
 const SECRET = resolveSecret();
 
-export const signToken = (user) => jwt.sign({ sub: String(user._id) }, SECRET, { expiresIn: "7d" });
+export const signToken = (user) => jwt.sign({ sub: String(user._id) }, SECRET, { algorithm: "HS256", expiresIn: "7d" });
 
 /** Wrap async route handlers so rejections reach the error middleware. */
 export const handle = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -31,7 +35,7 @@ export const requireAuth = handle(async (req, _res, next) => {
   if (!token) throw new HttpError(401, "Please sign in");
   let payload;
   try {
-    payload = jwt.verify(token, SECRET);
+    payload = jwt.verify(token, SECRET, { algorithms: ["HS256"] });
   } catch {
     throw new HttpError(401, "Session expired — please sign in again");
   }
